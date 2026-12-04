@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/category.dart';
 import '../models/money_entry.dart';
 import '../providers/entries_provider.dart';
 import '../utils/format.dart';
@@ -16,6 +17,12 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late DateTime _month;
+  final TextEditingController _searchController = TextEditingController();
+  bool _searching = false;
+  String _query = '';
+  String? _categoryId; // null = all categories
+
+  bool get _hasQuery => _query.trim().isNotEmpty;
 
   @override
   void initState() {
@@ -24,14 +31,39 @@ class _HomeScreenState extends State<HomeScreen> {
     _month = DateTime(now.year, now.month);
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   void _changeMonth(int delta) {
     setState(() => _month = DateTime(_month.year, _month.month + delta));
+  }
+
+  void _toggleSearch() {
+    setState(() {
+      if (_searching) {
+        _searching = false;
+        _query = '';
+        _searchController.clear();
+      } else {
+        _searching = true;
+      }
+    });
   }
 
   void _openAdd() {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const AddEntryScreen()),
+    );
+  }
+
+  void _openEdit(MoneyEntry entry) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => AddEntryScreen(entry: entry)),
     );
   }
 
@@ -54,10 +86,40 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<EntriesProvider>();
-    final entries = provider.forMonth(_month);
+
+    // While searching, look at ALL months; otherwise only the chosen month.
+    final entries = provider.filtered(
+      month: _hasQuery ? null : _month,
+      query: _query,
+      categoryId: _categoryId,
+    );
+    final isFiltering = _hasQuery || _categoryId != null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Expense Tracker')),
+      appBar: AppBar(
+        title: _searching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                onChanged: (value) => setState(() => _query = value),
+                decoration: const InputDecoration(
+                  hintText: 'Search title, note or category',
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                ),
+              )
+            : const Text('Expense Tracker'),
+        actions: [
+          IconButton(
+            onPressed: _toggleSearch,
+            icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openAdd,
         icon: const Icon(Icons.add_rounded),
@@ -68,19 +130,24 @@ class _HomeScreenState extends State<HomeScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
               children: [
-                _MonthSelector(
-                  month: _month,
-                  onPrevious: () => _changeMonth(-1),
-                  onNext: () => _changeMonth(1),
-                ),
+                if (_hasQuery)
+                  _ResultsLabel(count: entries.length)
+                else
+                  _MonthSelector(
+                    month: _month,
+                    onPrevious: () => _changeMonth(-1),
+                    onNext: () => _changeMonth(1),
+                  ),
                 const SizedBox(height: 8),
-                SummaryCard(
-                  income: provider.totalIncome(_month),
-                  expense: provider.totalExpense(_month),
+                SummaryCard(income: entries.income, expense: entries.expense),
+                const SizedBox(height: 14),
+                _CategoryFilter(
+                  selected: _categoryId,
+                  onSelected: (id) => setState(() => _categoryId = id),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 if (entries.isEmpty)
-                  const _EmptyState()
+                  _EmptyState(isFiltering: isFiltering)
                 else
                   ..._buildEntryList(entries),
               ],
@@ -117,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: Theme.of(context).colorScheme.onErrorContainer,
               ),
             ),
-            child: EntryTile(entry: entry),
+            child: EntryTile(entry: entry, onTap: () => _openEdit(entry)),
           ),
         ),
       );
@@ -162,6 +229,66 @@ class _MonthSelector extends StatelessWidget {
   }
 }
 
+class _ResultsLabel extends StatelessWidget {
+  final int count;
+  const _ResultsLabel({required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Text(
+        '${count == 1 ? '1 result' : '$count results'} in all months',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+/// Row of chips to show only one category. Tap the chosen one again to clear.
+class _CategoryFilter extends StatelessWidget {
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+  const _CategoryFilter({required this.selected, required this.onSelected});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 40,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: const Text('All'),
+              showCheckmark: false,
+              selected: selected == null,
+              onSelected: (_) => onSelected(null),
+            ),
+          ),
+          for (final c in allCategories)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                avatar: Icon(c.icon, size: 18, color: c.color),
+                label: Text(c.name),
+                showCheckmark: false,
+                selected: selected == c.id,
+                onSelected: (_) => onSelected(selected == c.id ? null : c.id),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DayHeader extends StatelessWidget {
   final DateTime day;
   const _DayHeader({required this.day});
@@ -191,13 +318,14 @@ class _DayHeader extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState();
+  final bool isFiltering;
+  const _EmptyState({required this.isFiltering});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 48),
+      padding: const EdgeInsets.symmetric(vertical: 40),
       child: Column(
         children: [
           Container(
@@ -208,14 +336,18 @@ class _EmptyState extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.account_balance_wallet_rounded,
+              isFiltering
+                  ? Icons.search_off_rounded
+                  : Icons.account_balance_wallet_rounded,
               size: 44,
               color: scheme.onPrimaryContainer,
             ),
           ),
           const SizedBox(height: 18),
           Text(
-            'No entries this month.\nTap Add to record one.',
+            isFiltering
+                ? 'No matching entries.'
+                : 'No entries this month.\nTap Add to record one.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 16,

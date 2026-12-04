@@ -42,6 +42,16 @@ class DatabaseHelper {
     );
   }
 
+  Future<void> update(MoneyEntry entry) async {
+    final db = await database;
+    await db.update(
+      _table,
+      entry.toMap(),
+      where: 'id = ?',
+      whereArgs: [entry.id],
+    );
+  }
+
   /// Newest first.
   Future<List<MoneyEntry>> getAll() async {
     final db = await database;

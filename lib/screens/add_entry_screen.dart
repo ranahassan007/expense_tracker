@@ -6,8 +6,10 @@ import '../models/money_entry.dart';
 import '../providers/entries_provider.dart';
 import '../utils/format.dart';
 
+/// Adds a new entry, or edits [entry] when one is given.
 class AddEntryScreen extends StatefulWidget {
-  const AddEntryScreen({super.key});
+  final MoneyEntry? entry;
+  const AddEntryScreen({super.key, this.entry});
 
   @override
   State<AddEntryScreen> createState() => _AddEntryScreenState();
@@ -23,12 +25,24 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
   late DateTime _date;
   String? _error;
 
+  bool get _editing => widget.entry != null;
+
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _date = DateTime(now.year, now.month, now.day);
-    _category = categoriesFor(income: false).first;
+    final e = widget.entry;
+    if (e != null) {
+      _isIncome = e.isIncome;
+      _category = categoryById(e.categoryId);
+      _date = DateTime(e.date.year, e.date.month, e.date.day);
+      _amount.text = _plainAmount(e.amount);
+      _title.text = e.title;
+      _note.text = e.note;
+    } else {
+      final now = DateTime.now();
+      _date = DateTime(now.year, now.month, now.day);
+      _category = categoriesFor(income: false).first;
+    }
   }
 
   @override
@@ -38,6 +52,10 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
     _note.dispose();
     super.dispose();
   }
+
+  /// 12.0 -> "12", 12.5 -> "12.50"
+  String _plainAmount(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -58,6 +76,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
     final title = _title.text.trim().isEmpty ? _category.name : _title.text.trim();
 
     final entry = MoneyEntry(
+      id: widget.entry?.id,
       title: title,
       amount: amount,
       isIncome: _isIncome,
@@ -66,7 +85,38 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
       note: _note.text.trim(),
     );
 
-    await context.read<EntriesProvider>().add(entry);
+    final provider = context.read<EntriesProvider>();
+    if (_editing) {
+      await provider.update(entry);
+    } else {
+      await provider.add(entry);
+    }
+    if (!mounted) return;
+    Navigator.pop(context);
+  }
+
+  Future<void> _delete() async {
+    final provider = context.read<EntriesProvider>();
+    final entry = widget.entry!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete this entry?'),
+        content: Text('"${entry.title}" will be removed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await provider.remove(entry);
     if (!mounted) return;
     Navigator.pop(context);
   }
@@ -75,9 +125,19 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final categories = categoriesFor(income: _isIncome);
+    final kind = _isIncome ? 'income' : 'expense';
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isIncome ? 'Add income' : 'Add expense')),
+      appBar: AppBar(
+        title: Text(_editing ? 'Edit $kind' : 'Add $kind'),
+        actions: [
+          if (_editing)
+            IconButton(
+              onPressed: _delete,
+              icon: const Icon(Icons.delete_outline_rounded),
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
@@ -106,7 +166,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
           const SizedBox(height: 20),
           TextField(
             controller: _amount,
-            autofocus: true,
+            autofocus: !_editing,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
@@ -178,7 +238,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
           FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
             icon: const Icon(Icons.check_rounded),
-            label: const Text('Save'),
+            label: Text(_editing ? 'Save changes' : 'Save'),
             onPressed: _save,
           ),
         ],

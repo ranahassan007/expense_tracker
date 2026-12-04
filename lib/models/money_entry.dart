@@ -41,3 +41,12 @@ class MoneyEntry {
         note: (map['note'] as String?) ?? '',
       );
 }
+
+/// Handy totals for any list of entries: `entries.income`, `entries.expense`.
+extension EntryTotals on List<MoneyEntry> {
+  double get income =>
+      where((e) => e.isIncome).fold<double>(0, (sum, e) => sum + e.amount);
+
+  double get expense =>
+      where((e) => !e.isIncome).fold<double>(0, (sum, e) => sum + e.amount);
+}

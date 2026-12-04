@@ -3,10 +3,11 @@ import '../models/category.dart';
 import '../models/money_entry.dart';
 import '../utils/format.dart';
 
-/// One row in the list: category icon, title and amount.
+/// One row in the list: category icon, title and amount. Tap to edit.
 class EntryTile extends StatelessWidget {
   final MoneyEntry entry;
-  const EntryTile({super.key, required this.entry});
+  final VoidCallback? onTap;
+  const EntryTile({super.key, required this.entry, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -16,6 +17,7 @@ class EntryTile extends StatelessWidget {
 
     return Card(
       child: ListTile(
+        onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         leading: Container(
           width: 46,
