@@ -5,8 +5,10 @@ import '../models/money_entry.dart';
 import '../providers/entries_provider.dart';
 import '../utils/format.dart';
 import '../widgets/entry_tile.dart';
+import '../widgets/month_selector.dart';
 import '../widgets/summary_card.dart';
 import 'add_entry_screen.dart';
+import 'reports_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -57,6 +59,13 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const AddEntryScreen()),
+    );
+  }
+
+  void _openReports() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ReportsScreen(initialMonth: _month)),
     );
   }
 
@@ -115,6 +124,10 @@ class _HomeScreenState extends State<HomeScreen> {
             : const Text('Expense Tracker'),
         actions: [
           IconButton(
+            onPressed: _openReports,
+            icon: const Icon(Icons.bar_chart_rounded),
+          ),
+          IconButton(
             onPressed: _toggleSearch,
             icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
           ),
@@ -133,7 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (_hasQuery)
                   _ResultsLabel(count: entries.length)
                 else
-                  _MonthSelector(
+                  MonthSelector(
                     month: _month,
                     onPrevious: () => _changeMonth(-1),
                     onNext: () => _changeMonth(1),
@@ -190,42 +203,6 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
     return widgets;
-  }
-}
-
-class _MonthSelector extends StatelessWidget {
-  final DateTime month;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-  const _MonthSelector({
-    required this.month,
-    required this.onPrevious,
-    required this.onNext,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        IconButton(
-          onPressed: onPrevious,
-          icon: const Icon(Icons.chevron_left_rounded),
-        ),
-        SizedBox(
-          width: 170,
-          child: Text(
-            formatMonth(month),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-        ),
-        IconButton(
-          onPressed: onNext,
-          icon: const Icon(Icons.chevron_right_rounded),
-        ),
-      ],
-    );
   }
 }
 
