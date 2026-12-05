@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-
-/// Put your currency here, for example 'Rs ' or '\$ '. Leave empty for none.
-const String currencySymbol = 'Rs ';
+import '../providers/settings_provider.dart';
 
 final NumberFormat _money = NumberFormat('#,##0.00');
+
+/// The chosen currency, with a space after it when it is letters ("Rs" -> "Rs ").
+String currencyPrefix() {
+  final c = appSettings.currency.trim();
+  if (c.isEmpty) return '';
+  return RegExp(r'[A-Za-z]$').hasMatch(c) ? '$c ' : c;
+}
 
 /// 1234.5 -> 1,234.50   (negative numbers get a minus sign in front)
 String formatMoney(double value) {
   final sign = value < 0 ? '-' : '';
-  return '$sign$currencySymbol${_money.format(value.abs())}';
+  return '$sign${currencyPrefix()}${_money.format(value.abs())}';
 }
 
 /// December 2026

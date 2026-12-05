@@ -63,4 +63,9 @@ class DatabaseHelper {
     final db = await database;
     await db.delete(_table, where: 'id = ?', whereArgs: [id]);
   }
+
+  Future<void> deleteAll() async {
+    final db = await database;
+    await db.delete(_table);
+  }
 }

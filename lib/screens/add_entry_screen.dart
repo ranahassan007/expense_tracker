@@ -175,7 +175,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
             decoration: InputDecoration(
               labelText: 'Amount',
               prefixIcon: const Icon(Icons.payments_rounded),
-              prefixText: currencySymbol.isEmpty ? null : currencySymbol,
+              prefixText: currencyPrefix().isEmpty ? null : currencyPrefix(),
             ),
           ),
           const SizedBox(height: 14),

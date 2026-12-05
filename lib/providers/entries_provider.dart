@@ -37,6 +37,12 @@ class EntriesProvider extends ChangeNotifier {
     await _db.delete(entry.id!);
   }
 
+  Future<void> deleteAll() async {
+    await _db.deleteAll();
+    _entries = [];
+    notifyListeners();
+  }
+
   bool _inMonth(MoneyEntry e, DateTime month) =>
       e.date.year == month.year && e.date.month == month.month;
 

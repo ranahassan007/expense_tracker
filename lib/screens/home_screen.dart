@@ -3,12 +3,14 @@ import 'package:provider/provider.dart';
 import '../models/category.dart';
 import '../models/money_entry.dart';
 import '../providers/entries_provider.dart';
+import '../providers/settings_provider.dart';
 import '../utils/format.dart';
 import '../widgets/entry_tile.dart';
 import '../widgets/month_selector.dart';
 import '../widgets/summary_card.dart';
 import 'add_entry_screen.dart';
 import 'reports_screen.dart';
+import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -62,6 +64,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+    );
+  }
+
   void _openReports() {
     Navigator.push(
       context,
@@ -95,6 +104,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<EntriesProvider>();
+    // Watching the settings makes amounts refresh when the currency changes.
+    context.watch<SettingsProvider>();
 
     // While searching, look at ALL months; otherwise only the chosen month.
     final entries = provider.filtered(
@@ -123,6 +134,10 @@ class _HomeScreenState extends State<HomeScreen> {
               )
             : const Text('Expense Tracker'),
         actions: [
+          IconButton(
+            onPressed: _openSettings,
+            icon: const Icon(Icons.settings_rounded),
+          ),
           IconButton(
             onPressed: _openReports,
             icon: const Icon(Icons.bar_chart_rounded),
