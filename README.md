@@ -30,11 +30,11 @@
 
 _Add screenshots here: create a `screenshots` folder, put your images in it, and replace this line with a table like the one below._
 
-<!--
+
 | Home | Reports | Settings |
 |:---:|:---:|:---:|
 | ![Home](screenshots/home.png) | ![Reports](screenshots/reports.png) | ![Settings](screenshots/settings.png) |
--->
+
 
 ## Built with
 
