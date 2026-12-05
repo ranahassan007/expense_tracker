@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/settings_provider.dart';
-import 'screens/home_screen.dart';
+import 'screens/main_screen.dart';
 
 ThemeData _buildTheme(Brightness brightness) {
   final scheme = ColorScheme.fromSeed(
@@ -84,7 +84,7 @@ class ExpenseTrackerApp extends StatelessWidget {
       theme: _buildTheme(Brightness.light),
       darkTheme: _buildTheme(Brightness.dark),
       themeMode: settings.themeMode,
-      home: const HomeScreen(),
+      home: const MainScreen(),
     );
   }
 }

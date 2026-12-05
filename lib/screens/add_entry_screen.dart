@@ -9,7 +9,11 @@ import '../utils/format.dart';
 /// Adds a new entry, or edits [entry] when one is given.
 class AddEntryScreen extends StatefulWidget {
   final MoneyEntry? entry;
-  const AddEntryScreen({super.key, this.entry});
+
+  /// For a new entry: open on the Income tab instead of Expense.
+  final bool startAsIncome;
+
+  const AddEntryScreen({super.key, this.entry, this.startAsIncome = false});
 
   @override
   State<AddEntryScreen> createState() => _AddEntryScreenState();
@@ -41,7 +45,8 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
     } else {
       final now = DateTime.now();
       _date = DateTime(now.year, now.month, now.day);
-      _category = categoriesFor(income: false).first;
+      _isIncome = widget.startAsIncome;
+      _category = categoriesFor(income: _isIncome).first;
     }
   }
 

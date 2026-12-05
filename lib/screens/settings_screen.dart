@@ -229,20 +229,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-
-          // ---- About ----
-          const _SectionTitle('About'),
-          const Card(
-            child: ListTile(
-              contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              leading: _IconBox(Icons.account_balance_wallet_rounded),
-              title: Text(
-                'Expense Tracker',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text('Version 1.0.0'),
-            ),
-          ),
         ],
       ),
     );
